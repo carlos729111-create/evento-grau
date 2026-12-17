@@ -2073,15 +2073,35 @@ async function nascer(){BKi=BK_ORDER.indexOf('fan');await selBike('fan');const c
  M.v=M.w=M.vy=0;M.y=ground(M.x,M.z);cam=null;setMode('moto')}
 function liga(){ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>ws.send(JSON.stringify({t:'login',n:cred.n,s:cred.s,tk:cred.tk}));
- ws.onmessage=e=>{const d=JSON.parse(e.data);
+ ws.binaryType='arraybuffer';ws.onmessage=e=>{if(typeof e.data!=='string'){ouve(e.data);return}const d=JSON.parse(e.data);
   if(d.t==='erro'){if(!d.m.includes('outro aparelho')&&!d.m.includes('cheio')&&!d.m.includes('banco'))try{localStorage.removeItem('grau_login')}catch(e){}$('lm').textContent=d.m;cred=null;lg.style.display='flex';ws.close()}
   else if(d.t==='ok'){eu=d.id;meu=d.n;cred={n:d.n,tk:d.tk};try{localStorage.setItem('grau_login',JSON.stringify(cred))}catch(e){}lg.style.display='none';audio();if(!nasceu){nasceu=true;nascer()}}
-  else if(d.t==='estado'){const vivos=new Set();for(const[id,n,s]of d.l){if(id===eu)continue;vivos.add(id);let p=P.get(id);const off=performance.now()-s.t;if(!p){p={n,c:{...s},q:[],off};P.set(id,p)}p.off+=off<p.off?off-p.off:(off-p.off)*.02;const u=p.q[p.q.length-1];if(!u||s.t>u.t)p.q.push(s);if(p.q.length>20)p.q.shift()}
+  else if(d.t==='estado'){const vivos=new Set();for(const[id,n,s]of d.l){if(id===eu)continue;vivos.add(id);let p=P.get(id);const off=performance.now()-s.t;if(!p){p={n,c:{...s},q:[],off,giro:0};P.set(id,p)}const u=p.q[p.q.length-1];if(!u||s.t>u.t){p.off+=Math.abs(off-p.off)>1000?off-p.off:(off-p.off)*.02;p.q.push(s);if(p.q.length>30)p.q.shift()}}
    for(const[id,p]of P)if(!vivos.has(id)){calar(p);P.delete(id)}st.textContent='● online: '+d.l.length}};
  ws.onclose=()=>{eu=null;for(const p of P.values())calar(p);P.clear();st.textContent='● sem conexão';if(cred)setTimeout(liga,2000)}}
 $('lb').onclick=()=>{const n=$('ln').value.trim(),s=$('ls').value;if(n.length<2||s.length<4){$('lm').textContent='Nome com 2+ letras e senha com 4+.';return}cred={n,s};$('lm').textContent='Conectando…';audio();if(ws)ws.onclose=null,ws.close();liga()};
-setInterval(()=>{if(!eu||ws.readyState!==1)return;const i=inp();ws.send(JSON.stringify({t:'s',d:{t:Math.round(performance.now()),es:estSom,m:mode,k:BK?BK.k:'fan',x:M.x,y:M.y,z:M.z,a:M.a,l:M.lean,w:M.w,p:M.spin%6.283,e:M.steer,v:M.v,g:i.gas?1:0,f:i.brk?1:0,bx:BON.x,bz:BON.z,ba:BON.a,bv:BON.vel,an:SKS.estado}}))},50);
+setInterval(()=>{if(!eu||ws.readyState!==1)return;const i=inp();ws.send(JSON.stringify({t:'s',d:{t:Math.round(last),es:estSom,m:mode,k:BK?BK.k:'fan',x:M.x,y:M.y,z:M.z,a:M.a,l:M.lean,w:M.w,p:M.spin%6.283,e:M.steer,v:M.v,g:i.gas?1:0,f:i.brk?1:0,bx:BON.x,bz:BON.z,ba:BON.a,bv:BON.vel,an:SKS.estado}}))},50);
 try{const g=JSON.parse(localStorage.getItem('grau_login'));if(g&&g.n&&g.tk){cred=g;$('ln').value=g.n;$('lm').textContent='Entrando como '+g.n+'…';liga()}}catch(e){}
+/* voz: segura o botão para falar */
+const mic=el('button','mic','<svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-2.6a8 8 0 0 0 7-7.9z"/></svg>');
+mic.setAttribute('aria-label','Segure para falar');
+mic.style.cssText='position:fixed;z-index:35;left:12px;top:45%;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(12,12,14,.7);display:flex;align-items:center;justify-content:center;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+let apertado=false,mc=null,pedindoMic=false;
+async function abreMic(){if(mc||pedindoMic||!ac)return;pedindoMic=true;try{
+ const fluxo=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ const fonte=ac.createMediaStreamSource(fluxo),proc=ac.createScriptProcessor(2048,1,1);
+ proc.onaudioprocess=e=>{if(!apertado||!eu||ws.readyState!==1||ws.bufferedAmount>30000)return;const d=e.inputBuffer.getChannelData(0),r=ac.sampleRate/16000,n=d.length/r|0,o=new Int16Array(n);
+  for(let i=0;i<n;i++){const a=i*r|0,b=Math.max(a+1,(i+1)*r|0);let soma=0;for(let j=a;j<b;j++)soma+=d[j];o[i]=Math.max(-1,Math.min(1,soma/(b-a)))*32767}ws.send(o)};
+ fonte.connect(proc);proc.connect(ac.destination);mc={fluxo,fonte,proc}}
+ catch(e){alert('Libere o microfone para o jogo nas permissões do navegador.')}pedindoMic=false}
+const fala=v=>{apertado=v;mic.style.background=v?'#d5101d':'rgba(12,12,14,.7)'};
+mic.onpointerdown=e=>{e.preventDefault();e.stopPropagation();mic.setPointerCapture(e.pointerId);audio();fala(true);abreMic()};
+for(const t of['pointerup','pointercancel','lostpointercapture'])mic.addEventListener(t,e=>{e.stopPropagation();fala(false)});
+mic.oncontextmenu=e=>e.preventDefault();addEventListener('blur',()=>fala(false));
+function ouve(buf){if(!ac||buf.byteLength<6)return;const p=P.get(new DataView(buf).getUint32(0,true));const o=new Int16Array(buf.slice(4));
+ const b=ac.createBuffer(1,o.length,16000),d=b.getChannelData(0);for(let i=0;i<o.length;i++)d[i]=o[i]/32768;
+ const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);if(!p){s.start();return}
+ const t=ac.currentTime;if(!p.voz||p.voz<t||p.voz>t+.6)p.voz=t+.12;s.start(p.voz);p.voz+=b.duration;p.falando=performance.now()+300}
 /* sons dos outros: os mesmos trechos e a mesma ordem da sua moto */
 let pedindo=false;async function carrega(){if(pedindo||!ac)return;pedindo=true;for(const S in SOUNDS){bufs[S]={};for(const n in SOUNDS[S])try{bufs[S][n]=await ac.decodeAudioData(b64(SOUNDS[S][n]).buffer)}catch(e){}}}
 const some=a=>{if(!a)return;const t=ac.currentTime;a.g.gain.setTargetAtTime(0,t,.04);a.s.stop(t+.25)};
@@ -2095,9 +2115,9 @@ function somDe(p){if(!ac)return;carrega();const c=p.c,dist=Math.hypot(c.x-(mode=
  if(p.som)p.som.g.gain.setTargetAtTime(vol,t,.05);
  if(c.f&&Math.abs(c.v)>.6&&bufFreio){if(!p.fr){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=bufFreio;s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();p.fr={s,g}}p.fr.g.gain.setTargetAtTime(vol,t,.05)}else if(p.fr){some(p.fr);p.fr=null}}
 /* posição: mostra 150 ms atrás e desliza entre os pacotes, a cada quadro */
-function mexe(){const agora=performance.now();for(const p of P.values()){const q=p.q,t=agora-p.off-150;while(q.length>2&&q[1].t<=t)q.shift();
-  const a=q[0],b=q[1]||q[0],u=b.t>a.t?Math.max(0,Math.min(1.5,(t-a.t)/(b.t-a.t))):1,c=p.c;
-  for(const f in b){const x=a[f],y=b[f];if(typeof y!=='number'||f==='g'||f==='f')c[f]=u<1?x:y;else if(f==='a'||f==='ba'||f==='p')c[f]=x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*u;else c[f]=Math.abs(y-x)>15?y:x+(y-x)*u}}}
+function mexe(){const agora=performance.now();for(const p of P.values()){const q=p.q,t=agora-p.off-180,dt=Math.min(.05,(agora-(p.ant||agora))/1000);p.ant=agora;while(q.length>2&&q[1].t<=t)q.shift();
+  const a=q[0],b=q[1]||q[0],u=b.t>a.t?Math.max(0,Math.min(1.2,(t-a.t)/(b.t-a.t))):1,c=p.c;
+  for(const f in b){const x=a[f],y=b[f];if(typeof y!=='number'||f==='g'||f==='f')c[f]=u<1?x:y;else if(f==='a'||f==='ba'||f==='p')c[f]=x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*u;else c[f]=Math.abs(y-x)>15?y:x+(y-x)*u}p.giro=(p.giro+c.v*dt/.3)%6.283;c.p=p.giro}}
 setInterval(()=>{for(const p of P.values())somDe(p)},50);
 const carregando={};
 async function pegaMoto(k){if(carregando[k])return;carregando[k]=1;await binOf(BIKEDATA[k]);const s=[vaoB,BP,BK],q=loadBike(k);await q;[vaoB,BP,BK]=s}
@@ -2117,7 +2137,7 @@ window.NET={
  hud(V,W,H){const d=Math.min(devicePixelRatio||1,1.5);if(nc.width!==(W*d|0)){nc.width=W*d|0}if(nc.height!==(H*d|0))nc.height=H*d|0;g2.setTransform(d,0,0,d,0,0);g2.clearRect(0,0,W,H);
   g2.textAlign='center';g2.fillStyle='#fff';g2.strokeStyle='rgba(0,0,0,.6)';g2.lineWidth=2;
   const nome=(n,m,x,y,z)=>{const py=y+(m==='moto'?2.35:2.15),w=V[3]*x+V[7]*py+V[11]*z+V[15];if(w<.5||w>60)return;const sx=(V[0]*x+V[4]*py+V[8]*z+V[12])/w,sy=(V[1]*x+V[5]*py+V[9]*z+V[13])/w;g2.font='300 '+Math.max(10,Math.min(16,150/w))+'px system-ui,sans-serif';g2.strokeText(n,(sx+1)*W/2,(1-sy)*H/2);g2.fillText(n,(sx+1)*W/2,(1-sy)*H/2)};
-  for(const p of P.values()){const c=p.c;if(c.m==='moto')nome(p.n,'moto',c.x,c.y,c.z);else if(c.m==='pe')nome(p.n,'pe',c.bx,0,c.bz)}}}}
+  for(const p of P.values()){const c=p.c;if(c.m==='moto')nome(p.n+(p.falando>performance.now()?' 🎤':''),'moto',c.x,c.y,c.z);else if(c.m==='pe')nome(p.n+(p.falando>performance.now()?' 🎤':''),'pe',c.bx,0,c.bz)}}}}
 </script>
 
 </body></html>
