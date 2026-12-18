@@ -16,7 +16,7 @@ async function entrar(nome,senha,tk){const k=nome.toLowerCase();
  return hash(senha,c.sal)===c.hash?{nome:c.nome,tk:chaveDe(c.hash)}:null}
 const wss=new WebSocketServer({server,maxPayload:8192}),jog=new Map();let prox=1;
 const NUM=['x','y','z','a','l','w','p','e','v','g','f','bx','bz','ba','bv'];
-function limpa(d){if(!d||!['moto','pe','voo'].includes(d.m)||!['cb','sa','fan','bmw'].includes(d.k))return null;const o={m:d.m,k:d.k,an:['danca','cair'].includes(d.an)?d.an:'auto'};
+function limpa(d){if(!d||!['moto','pe','voo'].includes(d.m)||!['cb','sa','fan','bmw'].includes(d.k))return null;const o={m:d.m,k:d.k,an:['danca','cair'].includes(d.an)?d.an:'auto',ro:['U','J','K','JK'].includes(d.ro)?d.ro:''};
  if(!Number.isFinite(d.t))return null;o.t=d.t;o.es=['ligada','saindo','acelerar','sustenta','corte','parando'].includes(d.es)?d.es:'off';
  for(const n of NUM){if(!Number.isFinite(d[n])||Math.abs(d[n])>1000)return null;o[n]=Math.round(d[n]*1000)/1000}return o}
 wss.on('connection',ws=>{const id=prox++;let tentativas=0,ocupado=false;ws.vivo=true;ws.on('pong',()=>ws.vivo=true);ws.on('error',()=>{});
