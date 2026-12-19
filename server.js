@@ -31,9 +31,6 @@ wss.on('connection',ws=>{const id=prox++;let tentativas=0,ocupado=false;ws.vivo=
    const q=Buffer.alloc(4+b.length);q.writeUInt32LE(id,0);b.copy(q,4);for(const[i,j]of jog)if(i!==id&&j.ws.readyState===1&&j.ws.bufferedAmount<1e5)j.ws.send(q);return}
   let m;try{m=JSON.parse(b)}catch{return}if(!m)return;
   if(m.t==='s'){const j=jog.get(id);if(j)j.s=limpa(m.d)||j.s;return}
-  if(m.t==='gp'){const j=jog.get(id);if(!j)return;const al=Number(m.alvo)|0;if(!al){j.gp=0;return}
-   if(al===id||!jog.has(al)||jog.get(al).gp||[...jog.values()].some(x=>x.gp===al)){j.gp=0;return ws.send(JSON.stringify({t:'gperro',m:'Já tem alguém na garupa dessa moto.'}))}
-   j.gp=al;return}
   if(m.t==='pix'){const j=jog.get(id);if(!j)return;const env=o=>ws.readyState===1&&ws.send(JSON.stringify(o)),v=Math.round(Number(m.v)*100)/100,agora=Date.now();
    if(agora-(j.pixT||0)<1500)return env({t:'pixerro',m:'Calma, espere um pouco.'});j.pixT=agora;
    if(!(v>0&&v<=1e7)||!/^9\d{8}$/.test(String(m.para)))return env({t:'pixerro',m:'Dados inválidos.'});
@@ -49,7 +46,7 @@ wss.on('connection',ws=>{const id=prox++;let tentativas=0,ocupado=false;ws.vivo=
    if(jog.size>=20)return erro('Servidor cheio.');
    if(ws.readyState!==1)return;jog.set(id,{n:nome,ws,s:null,num:c.num});ws.send(JSON.stringify({t:'ok',id,n:nome,tk:c.tk,num:c.num}))}
   catch(e){console.error(e);erro('Erro no banco de dados.')}finally{ocupado=false}});
- ws.on('close',()=>{jog.delete(id);for(const j of jog.values())if(j.gp===id)j.gp=0})});
-setInterval(()=>{if(!jog.size)return;const msg=JSON.stringify({t:'estado',l:[...jog].filter(([,j])=>j.s).map(([i,j])=>[i,j.n,j.s,j.gp||0])});for(const j of jog.values())if(j.ws.readyState===1&&j.ws.bufferedAmount<1e5)j.ws.send(msg)},50);
+ ws.on('close',()=>jog.delete(id))});
+setInterval(()=>{if(!jog.size)return;const msg=JSON.stringify({t:'estado',l:[...jog].filter(([,j])=>j.s).map(([i,j])=>[i,j.n,j.s])});for(const j of jog.values())if(j.ws.readyState===1&&j.ws.bufferedAmount<1e5)j.ws.send(msg)},50);
 setInterval(()=>{for(const w of wss.clients){if(!w.vivo){w.terminate();continue}w.vivo=false;w.ping()}},30000);
 iniciaBanco().then(()=>server.listen(process.env.PORT||3000,()=>console.log('no ar'))).catch(e=>{console.error(e);process.exit(1)});

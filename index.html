@@ -1323,7 +1323,7 @@ function drawMoto(prog,loc,mats){if(!mats)return;gl.bindVertexArray(vaoB);for(co
 gl.bindVertexArray(vao);if(mode!=='pe'){desenhaH(SK.atual(),loc,chain(mats.rider,SKM))}
 if(mode==='pe'&&(!pess||ESP.on)&&!CEL.oculta())desenhaH(SK.atual(),loc,chain(T4(BON.x,0,BON.z),RY(BON.a),SKM));
 if(ENTA.npc){const N=ENTA.npc;desenhaH(SK.NPCS[N.i],loc,chain(T4(N.x,0,N.z),RY(N.a),SKM))}
-if(gerPerto)desenhaH(SK.HG,loc,chain(T4(GER.x,0,GER.z),RY(GER.a),SKM));desenhaPedido(loc,mats);MR.draw(loc);window.NET&&NET.draw(loc,mats);CEL.desenha&&CEL.desenha(loc);gl.bindVertexArray(vao)}
+if(gerPerto)desenhaH(SK.HG,loc,chain(T4(GER.x,0,GER.z),RY(GER.a),SKM));desenhaPedido(loc,mats);MR.draw(loc);window.NET&&NET.draw(loc);CEL.desenha&&CEL.desenha(loc);gl.bindVertexArray(vao)}
 function desenhaPedido(loc,mats){const pp=PART.pedido,cp=PART.comida,E=ENTA;if(!pp||!(E.balcao||E.carga||E.tipo||E.npc))return;
 const faixa=(m,a,n)=>{gl.bindVertexArray(vao);gl.uniformMatrix4fv(loc,false,m);gl.drawArrays(gl.TRIANGLES,a,n)},k=SK.ESC;
 /* bolsa com a tampa (5ª face) separada, girando na borda de trás */
@@ -2075,8 +2075,8 @@ function liga(){ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.binaryType='arraybuffer';ws.onmessage=e=>{if(typeof e.data!=='string'){ouve(e.data);return}const d=JSON.parse(e.data);
   if(d.t==='erro'){if(cred&&cred.tk&&cred.s&&!cred.re){cred={n:cred.n,s:cred.s,re:1};ws.onclose=null;ws.close();liga();return}if(!d.m.includes('outro aparelho')&&!d.m.includes('cheio')&&!d.m.includes('banco'))try{localStorage.removeItem('grau_login')}catch(e){}$('lm').textContent=d.m;cred=null;lg.style.display='flex';ws.close()}
   else if(d.t==='ok'){eu=d.id;meu=d.n;cred={n:d.n,tk:d.tk,s:cred&&cred.s};if(d.num&&d.num!==BANCO.num){BANCO.num=d.num;BANCO.gravar('grau_num',d.num)}try{localStorage.setItem('grau_login',JSON.stringify(cred))}catch(e){}lg.style.display='none';audio();if(!nasceu){nasceu=true;nascer()}}
-  else if(d.t==='gperro'){garupa=null;toast(d.m)}else if(d.t==='pixok'||d.t==='pixerro'||d.t==='pixrec')pixMsg(d);else if(d.t==='estado'){const vivos=new Set();for(const[id,n,s,gp]of d.l){if(id===eu)continue;vivos.add(id);let p=P.get(id);const off=performance.now()-s.t;if(p)p.gp=gp||0;if(!p){p={n,id,gp:gp||0,c:{...s},q:[],off,giro:0};P.set(id,p)}const u=p.q[p.q.length-1];if(!u||s.t>u.t){p.off+=Math.abs(off-p.off)>1000?off-p.off:(off-p.off)*.02;p.q.push(s);if(p.q.length>30)p.q.shift()}}
-   for(const[id,p]of P)if(!p.npc&&!vivos.has(id)){calar(p);libera(p);P.delete(id)}st.textContent='● online: '+d.l.length}};
+  else if(d.t==='pixok'||d.t==='pixerro'||d.t==='pixrec')pixMsg(d);else if(d.t==='estado'){const vivos=new Set();for(const[id,n,s]of d.l){if(id===eu)continue;vivos.add(id);let p=P.get(id);const off=performance.now()-s.t;if(!p){p={n,c:{...s},q:[],off,giro:0};P.set(id,p)}const u=p.q[p.q.length-1];if(!u||s.t>u.t){p.off+=Math.abs(off-p.off)>1000?off-p.off:(off-p.off)*.02;p.q.push(s);if(p.q.length>30)p.q.shift()}}
+   for(const[id,p]of P)if(!vivos.has(id)){calar(p);libera(p);P.delete(id)}st.textContent='● online: '+d.l.length}};
  ws.onclose=()=>{eu=null;for(const p of P.values()){calar(p);libera(p)}P.clear();st.textContent='● sem conexão';if(cred)setTimeout(liga,2000)}}
 $('lb').onclick=()=>{const n=$('ln').value.trim(),s=$('ls').value;if(n.length<2||s.length<4){$('lm').textContent='Nome com 2+ letras e senha com 4+.';return}cred={n,s};$('lm').textContent='Conectando…';audio();if(ws)ws.onclose=null,ws.close();liga()};
 setInterval(()=>{if(!eu||ws.readyState!==1)return;const i=inp();ws.send(JSON.stringify({t:'s',d:{t:Math.round(last),ro:SK.R.unif?'U':(SK.R.v.short?'J':'')+(SK.R.v.jaq?'K':''),es:estSom,m:mode,k:BK?BK.k:'fan',x:M.x,y:M.y,z:M.z,a:M.a,l:M.lean,w:M.w,p:M.spin%6.283,e:M.steer,v:M.v,g:i.gas?1:0,f:i.brk?1:0,bx:BON.x,bz:BON.z,ba:BON.a,bv:BON.vel,an:SKS.estado}}))},50);
@@ -2113,43 +2113,6 @@ $('pxE').onclick=()=>{const n=$('pxN').value.replace(/\D/g,''),v=Math.round(pars
 function pixMsg(d){if(d.t==='pixerro'){pxEsp=0;pxMsg(d.m)}
  else if(d.t==='pixok'){pxEsp=0;ENT.paga(d.v,'Pix para '+d.para);pxMsg('Enviado '+R$(d.v)+' para '+d.para+'!');$('pxV').value='';$('bqMsg').textContent='Pix enviado para '+d.para+'.'}
  else if(d.t==='pixrec'){ENT.paga(-d.v,'Pix de '+d.de);$('bqMsg').textContent='Pix recebido de '+d.de+': '+R$(d.v)}}
-/* ===== parça (NPC que leva a sua moto) e garupa ===== */
-{const css=document.createElement('style');css.textContent=`.pl{position:fixed;z-index:31;left:max(12px,env(safe-area-inset-left,0px));padding:12px 16px;border-radius:40px;border:2px solid rgba(255,255,255,.5);background:rgba(20,20,20,.68);color:#fff;font:600 13px system-ui,sans-serif;margin:0;touch-action:manipulation}.pl:active{transform:scale(.94);background:rgba(245,210,90,.9);color:#000}#pcB{top:calc(45% + var(--m) + 12px)}#gpB{top:calc(45% + var(--m) + 62px);display:none}#nto{position:fixed;z-index:40;left:50%;bottom:90px;transform:translateX(-50%);padding:9px 16px;border-radius:20px;background:rgba(10,10,12,.8);color:#fff;font:300 14px system-ui,sans-serif;display:none;pointer-events:none}`;document.head.appendChild(css)}
-const pcB=el('button','pcB','Chamar parça'),gpB=el('button','gpB','Subir na garupa'),nto=el('div','nto');pcB.className=gpB.className='pl';
-for(const t of['pointerdown','pointerup','touchstart','touchend','keydown'])for(const e of[pcB,gpB])e.addEventListener(t,x=>x.stopPropagation());
-let ntT=0;const toast=t=>{nto.textContent=t;nto.style.display='block';clearTimeout(ntT);ntT=setTimeout(()=>nto.style.display='none',2800)};
-/* garupa */
-let garupa=null,vistaTroca=false;
-function gar(q,rid,a,loc){const H=hDe(q,q.c.ro);SK.repouso(0);window._H=H;ajustaPiloto();window._H=undefined;desenhaH(H,loc,chain(T4(-Math.sin(a)*.5,.06,-Math.cos(a)*.5),rid,SKM))}
-function desce(){if(!garupa)return;const A=P.get(garupa.alvo);garupa=null;if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'gp',alvo:0}));
- if(A){const a=A.c.a;pos[0]=BON.x=A.c.x+Math.cos(a)*1.4;pos[2]=BON.z=A.c.z-Math.sin(a)*1.4}if(vistaTroca){vistaTroca=false;if(pess)$('vista').click()}}
-gpB.onclick=()=>{if(garupa)return desce();const A=alvoGarupa();if(!A)return;garupa={alvo:A.id};if(mode==='moto')setMode('pe');if(!pess){$('vista').click();vistaTroca=true}yaw=A.c.a;ws.send(JSON.stringify({t:'gp',alvo:A.id}))};
-function alvoGarupa(){if(!eu||!ws||ws.readyState!==1||mode==='voo')return null;const x=mode==='moto'?M.x:pos[0],z=mode==='moto'?M.z:pos[2];let b=null,bd=4;
- for(const p of P.values()){if(p.npc||p.gp||p.c.m!=='moto'||Math.abs(p.c.v)>6||[...P.values()].some(q=>q.gp===p.id))continue;const d=Math.hypot(p.c.x-x,p.c.z-z);if(d<bd){bd=d;b=p}}return b}
-setInterval(()=>{gpB.style.display=garupa||alvoGarupa()?'block':'none';gpB.textContent=garupa?'Descer da garupa':'Subir na garupa'},200);
-/* parça */
-const PC={on:false,est:'pe',x:0,z:0,a:0,v:0,trail:[],k:'fan',lean:0};
-function pcP(){let p=P.get('npc');if(!p){p={npc:1,id:'npc',n:'Parça',q:[],off:0,c:{m:'pe',k:'fan',x:PC.x,y:0,z:PC.z,a:0,l:0,w:0,p:0,e:0,v:0,g:0,f:0,bx:PC.x,bz:PC.z,ba:0,bv:0,an:'auto',ro:'JK',es:'off'}};P.set('npc',p)}return p}
-const dAng=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-pcB.onclick=()=>{PC.on=!PC.on;pcB.textContent=PC.on?'Dispensar parça':'Chamar parça';
- if(PC.on){PC.est='pe';PC.v=0;PC.trail=[];const x=mode==='moto'?M.x:pos[0],z=mode==='moto'?M.z:pos[2];PC.x=x-Math.sin(yaw)*3;PC.z=z-Math.cos(yaw)*3;toast('Parça chegou. Quando roubar uma moto, ele leva a sua.')}
- else{if(PC.est==='moto')pcEstaciona();toast('Parça foi embora.')}};
-function pcEstaciona(){PC.est='pe';PC.v=0;const b={id:Date.now(),k:PC.k,x:PC.x,z:PC.z,a:PC.a,estado:'dono'};b.y=ground(b.x,b.z);b.m=chain(T4(b.x,b.y,b.z),RY(b.a));b.c=[b.x,b.z,.55];CIRC.push(b.c);MR.lista.push(b);toast('Parça deixou a sua moto aqui.')}
-function pcTick(dt){if(!PC.on){const p=P.get('npc');if(p){calar(p);libera(p);P.delete('npc')}return}
- const p=pcP(),c=p.c,pl=mode==='moto'?[M.x,M.z]:[pos[0],pos[2]],roub=MR.roub;
- if(mode==='moto'){const u=PC.trail[PC.trail.length-1];if(!u||Math.hypot(M.x-u[0],M.z-u[1])>1.2){PC.trail.push([M.x,M.z]);if(PC.trail.length>300)PC.trail.shift()}}
- if(PC.est==='pe'&&roub&&mode==='moto'){let d=null,bd=120;for(const b of MR.lista)if(b.estado==='dono'){const k=Math.hypot(b.x-PC.x,b.z-PC.z);if(k<bd){bd=k;d=b}}
-  if(d){PC.est='moto';PC.k=d.k;PC.x=d.x;PC.z=d.z;PC.a=d.a;PC.v=0;PC.trail=[[M.x,M.z]];const i=MR.lista.indexOf(d);if(i>=0)MR.lista.splice(i,1);const j=CIRC.indexOf(d.c);if(j>=0)CIRC.splice(j,1);toast('Parça pegou a sua moto e vai atrás de você.')}}
- if(PC.est==='moto'&&!roub)pcEstaciona();
- if(PC.est==='moto'){const tr=PC.trail,tg=tr[Math.max(0,tr.length-7)]||pl,dx=tg[0]-PC.x,dz=tg[1]-PC.z,d=Math.hypot(dx,dz);
-  if(d>160){PC.x=tg[0];PC.z=tg[1];PC.v=0}else{const spd=Math.min(40,Math.max(0,(d-.8)*2.4));PC.v+=(spd-PC.v)*Math.min(1,dt*3);
-   if(d>.01){const st=Math.min(d,PC.v*dt);PC.x+=dx/d*st;PC.z+=dz/d*st}
-   let ad=0;if(d>.8){ad=dAng(PC.a,Math.atan2(dx,dz));PC.a+=ad*Math.min(1,dt*6)}PC.lean+=(-ad*Math.min(1,PC.v/20)-PC.lean)*Math.min(1,dt*4)}
-  Object.assign(c,{m:'moto',k:PC.k,x:PC.x,y:ground(PC.x,PC.z),z:PC.z,a:PC.a,l:PC.lean,p:(c.p+PC.v*dt/.3)%6.283,v:PC.v,g:PC.v>2?1:0,es:PC.v>2?'corte':'ligada',bx:PC.x,bz:PC.z,bv:0})}
- else{const dx=pl[0]-PC.x,dz=pl[1]-PC.z,d=Math.hypot(dx,dz);let sp=0;
-  if(d>45&&mode!=='moto'){PC.x=pl[0]-Math.sin(yaw)*3;PC.z=pl[1]-Math.cos(yaw)*3}
-  else if(mode!=='moto'&&d>2.8){sp=Math.min(5.2,(d-2.5)*1.6);const nx=PC.x+dx/d*sp*dt,nz=PC.z+dz/d*sp*dt;if(!hit(nx,PC.z,.3))PC.x=nx;if(!hit(PC.x,nz,.3))PC.z=nz;PC.a+=dAng(PC.a,Math.atan2(dx,dz))*Math.min(1,dt*8)}
-  PC.v=sp;Object.assign(c,{m:'pe',x:PC.x,y:0,z:PC.z,bx:PC.x,bz:PC.z,ba:PC.a,bv:sp,es:'off',v:0})}}
 /* voz: segura o botão para falar */
 const mic=el('button','mic','<svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-2.6a8 8 0 0 0 7-7.9z"/></svg>');
 mic.setAttribute('aria-label','Segure para falar');
@@ -2183,7 +2146,7 @@ function somDe(p){if(!ac)return;carrega();const c=p.c,dist=Math.hypot(c.x-(mode=
  if(p.som)p.som.g.gain.setTargetAtTime(vol,t,.05);
  if(c.f&&Math.abs(c.v)>.6&&bufFreio){if(!p.fr){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=bufFreio;s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();p.fr={s,g}}p.fr.g.gain.setTargetAtTime(vol,t,.05)}else if(p.fr){some(p.fr);p.fr=null}}
 /* posição: mostra 150 ms atrás e desliza entre os pacotes, a cada quadro */
-function mexe(){const agora=performance.now();for(const p of P.values()){if(p.npc)continue;const q=p.q,t=agora-p.off-180,dt=Math.min(.05,(agora-(p.ant||agora))/1000);p.ant=agora;while(q.length>2&&q[1].t<=t)q.shift();
+function mexe(){const agora=performance.now();for(const p of P.values()){const q=p.q,t=agora-p.off-180,dt=Math.min(.05,(agora-(p.ant||agora))/1000);p.ant=agora;while(q.length>2&&q[1].t<=t)q.shift();
   const a=q[0],b=q[1]||q[0],u=b.t>a.t?Math.max(0,Math.min(1.2,(t-a.t)/(b.t-a.t))):1,c=p.c;
   for(const f in b){const x=a[f],y=b[f];if(typeof y!=='number'||f==='g'||f==='f')c[f]=u<1?x:y;else if(f==='a'||f==='ba'||f==='p')c[f]=x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*u;else c[f]=Math.abs(y-x)>15?y:x+(y-x)*u}p.giro=(p.giro+c.v*dt/.3)%6.283;c.p=p.giro}}
 setInterval(()=>{for(const p of P.values())somDe(p)},50);
@@ -2194,21 +2157,18 @@ function moto(c,loc,piloto,pl){if(!BCACHE[c.k]){pegaMoto(c.k);return}
  try{Object.assign(M,{x:c.x,y:c.y,z:c.z,a:c.a,lean:c.l,w:c.w,spin:c.p,steer:c.e,v:c.v,dr:0});mode='moto';BK=b.BK;pess=false;RV.p=RV.sway=0;MX=MV=0;TH=c.g;
   const m=motoMatrices();const HR=piloto?hDe(pl,c.ro):null;if(piloto){SK.repouso(0);window._H=HR;ajustaPiloto();window._H=undefined}
   gl.bindVertexArray(b.vao);for(const n in b.BP){gl.uniformMatrix4fv(loc,false,m[n]);gl.drawElements(gl.TRIANGLES,b.BP[n][1],gl.UNSIGNED_INT,b.BP[n][0]*4)}
-  gl.bindVertexArray(vao);if(piloto){desenhaH(HR,loc,chain(m.rider,SKM));for(const q of P.values())if(q.gp===pl.id&&q!==pl)gar(q,m.rider,c.a,loc)}}
+  gl.bindVertexArray(vao);if(piloto)desenhaH(HR,loc,chain(m.rider,SKM))}
  finally{Object.assign(M,sm);[mode,BK,BP,vaoB,pess,TH,MX,MV,MT,RV.p,RV.sway]=s}}
 function ape(c,loc,pl){const H=hDe(pl,c.ro),t=performance.now()/1000;SK.repouso(t);let n='idle',extra=null;
  if(c.an==='danca')n='passinho';else if(c.an==='cair')n='KO_skid_front';
  else if(c.bv>.2){const a=c.bv>3?'run':'walk',A=MOCAP[a],d=(A.f.length-1)/A.fps;extra=[[a,t%d,Math.min(1,c.bv/1.2)]]}
  SK.jogo(n,n==='KO_skid_front'?9:t,n!=='KO_skid_front',extra);SK.assentar();SK.pele(false,H);desenhaH(H,loc,chain(T4(c.bx,0,c.bz),RY(c.ba),SKM))}
 window.NET={
- draw(loc,mats){const t0=performance.now(),dt0=Math.min(.1,(t0-(NET.t||t0))/1000);NET.t=t0;pcTick(dt0);
-  if(garupa){const A=P.get(garupa.alvo);if(!A||A.c.m!=='moto'||A.gp)desce();else{const a=A.c.a;yaw+=dAng(garupa.a??a,a);garupa.a=a;pos[0]=BON.x=A.c.x-Math.sin(a)*.5;pos[2]=BON.z=A.c.z-Math.cos(a)*.5;pos[1]=1.7;BON.a=a}}
-  mexe();if(mats&&mode==='moto'&&eu){const ps=pess,sv=[MX,MV,MT,TH];pess=false;try{for(const q of P.values())if(q.gp===eu)gar(q,mats.rider,M.a,loc)}finally{pess=ps;[MX,MV,MT,TH]=sv}}
-  for(const p of P.values()){const c=p.c;if(p.gp)continue;if(Math.hypot(c.x-M.x,c.z-M.z)>QUAL.rem&&Math.hypot(c.bx-pos[0],c.bz-pos[2])>QUAL.rem)continue;if(c.m!=='voo')moto(c,loc,c.m==='moto',p);if(c.m==='pe')ape(c,loc,p)}gl.bindVertexArray(vao)},
+ draw(loc){mexe();for(const p of P.values()){const c=p.c;if(Math.hypot(c.x-M.x,c.z-M.z)>QUAL.rem&&Math.hypot(c.bx-pos[0],c.bz-pos[2])>QUAL.rem)continue;if(c.m!=='voo')moto(c,loc,c.m==='moto',p);if(c.m==='pe')ape(c,loc,p)}gl.bindVertexArray(vao)},
  hud(V,W,H){const d=Math.min(devicePixelRatio||1,1.5);if(nc.width!==(W*d|0)){nc.width=W*d|0}if(nc.height!==(H*d|0))nc.height=H*d|0;g2.setTransform(d,0,0,d,0,0);g2.clearRect(0,0,W,H);
   g2.textAlign='center';g2.fillStyle='#fff';g2.strokeStyle='rgba(0,0,0,.6)';g2.lineWidth=2;
   const nome=(n,m,x,y,z)=>{if(!CF.nomes)return;const py=y+(m==='moto'?2.35:2.15),w=V[3]*x+V[7]*py+V[11]*z+V[15];if(w<.5||w>60)return;const sx=(V[0]*x+V[4]*py+V[8]*z+V[12])/w,sy=(V[1]*x+V[5]*py+V[9]*z+V[13])/w;g2.font='300 '+Math.max(10,Math.min(16,150/w))+'px system-ui,sans-serif';g2.strokeText(n,(sx+1)*W/2,(1-sy)*H/2);g2.fillText(n,(sx+1)*W/2,(1-sy)*H/2)};
-  for(const p of P.values()){const c=p.c;if(p.gp){const t=p.gp===eu?{x:M.x,y:M.y,z:M.z}:(P.get(p.gp)||{}).c;if(t)nome(p.n,'moto',t.x,t.y+.45,t.z);continue}if(c.m==='moto')nome(p.n+(p.falando>performance.now()?' 🎤':''),'moto',c.x,c.y,c.z);else if(c.m==='pe')nome(p.n+(p.falando>performance.now()?' 🎤':''),'pe',c.bx,0,c.bz)}}}}
+  for(const p of P.values()){const c=p.c;if(c.m==='moto')nome(p.n+(p.falando>performance.now()?' 🎤':''),'moto',c.x,c.y,c.z);else if(c.m==='pe')nome(p.n+(p.falando>performance.now()?' 🎤':''),'pe',c.bx,0,c.bz)}}}}
 </script>
 
 </body></html>
